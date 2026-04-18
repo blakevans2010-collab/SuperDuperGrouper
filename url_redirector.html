@@ -1,0 +1,81 @@
+
+<style>
+  .wrap { padding: 2rem 1rem; max-width: 520px; margin: 0 auto; }
+  .title { font-size: 22px; font-weight: 500; color: var(--color-text-primary); margin: 0 0 0.5rem; }
+  .sub { font-size: 14px; color: var(--color-text-secondary); margin: 0 0 1.5rem; }
+  .input-row { display: flex; gap: 8px; }
+  .input-row input { flex: 1; }
+  .go-btn { padding: 0 20px; background: var(--color-background-info); color: var(--color-text-info); border: 0.5px solid var(--color-border-info); border-radius: var(--border-radius-md); font-size: 15px; font-weight: 500; cursor: pointer; white-space: nowrap; }
+  .go-btn:hover { opacity: 0.85; }
+  .status { margin-top: 1rem; font-size: 13px; color: var(--color-text-secondary); min-height: 20px; }
+  .status.err { color: var(--color-text-danger); }
+  .history { margin-top: 1.5rem; }
+  .history-label { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+  .hist-item { display: flex; align-items: center; justify-content: space-between; padding: 8px 12px; border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); margin-bottom: 6px; background: var(--color-background-primary); }
+  .hist-url { font-size: 13px; color: var(--color-text-info); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 300px; cursor: pointer; }
+  .hist-url:hover { text-decoration: underline; }
+  .hist-time { font-size: 11px; color: var(--color-text-tertiary); }
+</style>
+<div class="wrap">
+  <h2 class="sr-only" style="position:absolute;left:-9999px">URL Launcher — type a link and go</h2>
+  <p class="title">Link Launcher</p>
+  <p class="sub">Type or paste any URL and hit Go — works from any device.</p>
+  <div class="input-row">
+    <input type="url" id="urlInput" placeholder="https://example.com" />
+    <button class="go-btn" onclick="goToUrl()">Go →</button>
+  </div>
+  <div class="status" id="status"></div>
+  <div class="history" id="historySection" style="display:none">
+    <div class="history-label">Recent</div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+  const input = document.getElementById('urlInput');
+  const status = document.getElementById('status');
+  const historySection = document.getElementById('historySection');
+  const historyList = document.getElementById('historyList');
+  let recent = [];
+
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') goToUrl(); });
+
+  function goToUrl() {
+    let url = input.value.trim();
+    if (!url) { showStatus('Paste a URL first.', true); return; }
+    if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+    try {
+      new URL(url);
+    } catch {
+      showStatus('That doesn\'t look like a valid URL.', true); return;
+    }
+    addToHistory(url);
+    showStatus('Opening ' + url + '...', false);
+    window.open(url, '_blank');
+    input.value = '';
+  }
+
+  function addToHistory(url) {
+    const now = new Date();
+    const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    recent = [{ url, time }, ...recent.slice(0, 4)];
+    renderHistory();
+  }
+
+  function renderHistory() {
+    if (recent.length === 0) { historySection.style.display = 'none'; return; }
+    historySection.style.display = 'block';
+    historyList.innerHTML = recent.map(r => `
+      <div class="hist-item">
+        <span class="hist-url" onclick="window.open('${r.url}','_blank')">${r.url}</span>
+        <span class="hist-time">${r.time}</span>
+      </div>
+    `).join('');
+  }
+
+  function showStatus(msg, isErr) {
+    status.textContent = msg;
+    status.className = 'status' + (isErr ? ' err' : '');
+    if (!isErr) setTimeout(() => status.textContent = '', 3000);
+  }
+</script>
